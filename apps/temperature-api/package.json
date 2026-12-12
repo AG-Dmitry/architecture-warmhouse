@@ -1,0 +1,19 @@
+{
+  "name": "temperature-api",
+  "version": "1.0.0",
+  "description": "Simulated remote temperature sensor for the Warm House smart home",
+  "private": true,
+  "main": "dist/main.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/main.js",
+    "dev": "tsc && node dist/main.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,94 @@
+asyncapi: 2.6.0
+info:
+  title: Warm House Events API
+  description: |
+    Асинхронный обмен через Message Broker (Pub/Sub) между Device Gateway,
+    Device Management, Telemetry и Scenario сервисами.
+  version: 1.0.0
+servers:
+  broker:
+    url: broker.warmhouse.internal:5672
+    protocol: amqp
+    description: Message Broker (конкретный продукт не зафиксирован)
+channels:
+  devices.telemetry.recorded:
+    description: Новое измерение, полученное от устройства
+    subscribe:
+      operationId: onTelemetryRecorded
+      summary: Telemetry Service и Scenario Service получают новые измерения (публикует Device Gateway)
+      message:
+        $ref: '#/components/messages/TelemetryRecorded'
+  devices.commands.requested:
+    description: Команда устройству
+    subscribe:
+      operationId: onCommandRequested
+      summary: Device Gateway получает команды для устройств (публикуют Device Management и Scenario Service)
+      message:
+        $ref: '#/components/messages/CommandRequested'
+components:
+  messages:
+    TelemetryRecorded:
+      name: TelemetryRecorded
+      title: Новое измерение устройства
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/TelemetryRecordedPayload'
+      examples:
+        - name: temperature
+          payload:
+            device_id: 3f1c2a52-7d6b-4a3f-9c7e-1b2d3e4f5a6b
+            metric: temperature
+            value: 21.7
+            unit: celsius
+            recorded_at: "2026-12-12T09:15:00Z"
+    CommandRequested:
+      name: CommandRequested
+      title: Команда устройству
+      contentType: application/json
+      payload:
+        $ref: '#/components/schemas/CommandRequestedPayload'
+      examples:
+        - name: setTemperature
+          payload:
+            command_id: 7b8c9d0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e
+            device_id: 3f1c2a52-7d6b-4a3f-9c7e-1b2d3e4f5a6b
+            name: set_temperature
+            params:
+              value: "22.5"
+            created_at: "2026-12-12T09:20:00Z"
+  schemas:
+    TelemetryRecordedPayload:
+      type: object
+      required: [device_id, metric, value, recorded_at]
+      properties:
+        device_id:
+          type: string
+          format: uuid
+        metric:
+          type: string
+        value:
+          type: number
+        unit:
+          type: string
+        recorded_at:
+          type: string
+          format: date-time
+    CommandRequestedPayload:
+      type: object
+      required: [command_id, device_id, name, created_at]
+      properties:
+        command_id:
+          type: string
+          format: uuid
+        device_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        params:
+          type: object
+          additionalProperties:
+            type: string
+        created_at:
+          type: string
+          format: date-time

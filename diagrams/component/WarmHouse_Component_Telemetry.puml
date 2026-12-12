@@ -1,0 +1,25 @@
+@startuml
+title Warm House Telemetry Service Component Diagram
+
+top to bottom direction
+
+!include <C4/C4_Component>
+
+Container(gateway, "API Gateway", "Go", "Маршрутизация запросов")
+Container(broker, "Message Broker", "Pub/Sub", "События телеметрии")
+ContainerDb(telemetryDb, "Telemetry DB", "PostgreSQL", "Записи телеметрии")
+
+Container_Boundary(telemetrySvc, "Telemetry Service") {
+  Component(api, "Telemetry API", "REST controller", "Отдаёт текущую температуру и историю показаний")
+  Component(consumer, "Ingestion Consumer", "Messaging", "Принимает события телеметрии из брокера")
+  Component(service, "Telemetry Service Layer", "Service", "Проверяет, нормализует и выдаёт показания")
+  Component(repository, "Telemetry Repository", "Data access", "Сохраняет и читает показания")
+}
+
+Rel(gateway, api, "Запросы", "REST/JSON")
+Rel(api, service, "Запрос показаний")
+Rel(broker, consumer, "События телеметрии", "Pub/Sub")
+Rel(consumer, service, "Передаёт показания")
+Rel(service, repository, "Читает/пишет")
+Rel(repository, telemetryDb, "Читает/пишет", "SQL")
+@enduml

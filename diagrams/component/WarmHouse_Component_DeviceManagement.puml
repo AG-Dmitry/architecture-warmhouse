@@ -1,0 +1,37 @@
+@startuml
+title Warm House Device Management Service Component Diagram
+
+top to bottom direction
+
+!include <C4/C4_Component>
+
+Container(gateway, "API Gateway", "Go", "Маршрутизация запросов")
+Container(userSvc, "User Service", "Go", "Пользователи и права")
+Container(broker, "Message Broker", "Pub/Sub", "События и команды")
+ContainerDb(deviceDb, "Device DB", "PostgreSQL", "Устройства, типы, состояние")
+
+Container_Boundary(deviceSvc, "Device Management Service") {
+  Component(api, "Device API", "REST controller", "Отдаёт информацию об устройстве, обновляет состояние, принимает команды")
+  Component(registry, "Device Registry", "Service", "Регистрирует устройства, ведёт типы устройств и привязку к дому")
+  Component(commandHandler, "Command Handler", "Service", "Проверяет и обрабатывает команды (вкл/выкл отопление, свет, ворота)")
+  Component(stateManager, "Device State Manager", "Service", "Хранит текущее состояние устройств")
+  Component(eventPublisher, "Event Publisher", "Messaging", "Публикует команды устройствам")
+  Component(eventConsumer, "Event Consumer", "Messaging", "Принимает регистрацию и статусы устройств")
+  Component(repository, "Device Repository", "Data access", "Обеспечивает доступ к данным устройств")
+}
+
+Rel(gateway, api, "Запросы", "REST/JSON")
+Rel(api, registry, "Управление устройствами")
+Rel(api, commandHandler, "Отправка команд")
+Rel(api, stateManager, "Чтение состояния")
+Rel(api, userSvc, "Проверка доступа к дому", "REST/JSON")
+Rel(commandHandler, stateManager, "Обновляет ожидаемое состояние")
+Rel(commandHandler, eventPublisher, "Публикует команду")
+Rel(eventPublisher, broker, "Команды устройствам", "Pub/Sub")
+Rel(broker, eventConsumer, "Регистрация и статусы", "Pub/Sub")
+Rel(eventConsumer, registry, "Регистрирует устройство")
+Rel(eventConsumer, stateManager, "Обновляет статус")
+Rel(registry, repository, "Читает/пишет")
+Rel(stateManager, repository, "Читает/пишет")
+Rel(repository, deviceDb, "Читает/пишет", "SQL")
+@enduml

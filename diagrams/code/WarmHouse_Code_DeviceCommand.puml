@@ -1,0 +1,64 @@
+@startuml
+title Warm House Device Command Code Diagram
+
+top to bottom direction
+
+!include <C4/C4_Component>
+
+class Device {
+  +UUID id
+  +UUID houseId
+  +UUID typeId
+  +UUID moduleId
+  +String serialNumber
+  +String name
+  +String location
+  +String status
+  +Date lastSeenAt
+  +void changeStatus()
+}
+
+class DeviceType {
+  +UUID id
+  +String code
+  +String name
+  +String protocol
+  +List<String> supportedCommands
+}
+
+class Command {
+  +UUID id
+  +UUID deviceId
+  +String name
+  +Map<String,String> params
+  +String status
+  +Date createdAt
+}
+
+class CommandHandler {
+  +void handle(Command command)
+  -void validate(Command command)
+}
+
+class DeviceStateManager {
+  +void applyCommand(Command command)
+  +void updateStatus(UUID deviceId, String status)
+}
+
+class DeviceRepository {
+  +Device findById(UUID id)
+  +void save(Device device)
+}
+
+class CommandPublisher {
+  +void publish(Command command)
+}
+
+DeviceType "1" -- "0..*" Device : defines
+Device "1" -- "0..*" Command : receives
+CommandHandler ..> Command : handles
+CommandHandler --> DeviceRepository : loads device
+CommandHandler --> DeviceStateManager : updates state
+CommandHandler --> CommandPublisher : publishes
+DeviceStateManager --> DeviceRepository : saves
+@enduml

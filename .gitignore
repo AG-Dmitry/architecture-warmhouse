@@ -192,3 +192,15 @@ build/
 
 tmp/
 task-*
+
+### PlantUML ###
+# Сгенерированные диаграммы (PNG) и локальные инструменты рендеринга
+out/
+diagrams/**/*.png
+plantuml.jar
+*.puml.png
+
+### Node.js ###
+node_modules/
+dist/
+npm-debug.log*

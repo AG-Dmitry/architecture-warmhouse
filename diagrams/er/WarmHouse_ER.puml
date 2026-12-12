@@ -1,0 +1,139 @@
+@startuml
+title Warm House ER Diagram (To-Be)
+
+hide circle
+skinparam linetype ortho
+
+package "User Service (User DB)" {
+  entity "User" as user {
+    * id : UUID <<PK>>
+    --
+    * email : VARCHAR(255)
+    * password_hash : VARCHAR(255)
+    * name : VARCHAR(100)
+    * created_at : TIMESTAMP
+  }
+
+  entity "House" as house {
+    * id : UUID <<PK>>
+    --
+    * owner_id : UUID <<FK>>
+    * name : VARCHAR(100)
+    address : VARCHAR(255)
+    * created_at : TIMESTAMP
+  }
+
+  entity "HouseAccess" as houseAccess {
+    * id : UUID <<PK>>
+    --
+    * house_id : UUID <<FK>>
+    * user_id : UUID <<FK>>
+    * role : VARCHAR(20)
+  }
+}
+
+package "Device Management Service (Device DB)" {
+  entity "DeviceType" as deviceType {
+    * id : UUID <<PK>>
+    --
+    * code : VARCHAR(50)
+    * name : VARCHAR(100)
+    * protocol : VARCHAR(20)
+    supported_commands : JSON
+  }
+
+  entity "Module" as module {
+    * id : UUID <<PK>>
+    --
+    * house_id : UUID
+    * serial_number : VARCHAR(100)
+    * status : VARCHAR(20)
+    * registered_at : TIMESTAMP
+  }
+
+  entity "Device" as device {
+    * id : UUID <<PK>>
+    --
+    * type_id : UUID <<FK>>
+    * house_id : UUID
+    module_id : UUID <<FK>>
+    * serial_number : VARCHAR(100)
+    * name : VARCHAR(100)
+    location : VARCHAR(100)
+    * status : VARCHAR(20)
+    last_seen_at : TIMESTAMP
+  }
+
+  entity "Command" as command {
+    * id : UUID <<PK>>
+    --
+    * device_id : UUID <<FK>>
+    * name : VARCHAR(50)
+    params : JSON
+    * status : VARCHAR(20)
+    * created_at : TIMESTAMP
+  }
+}
+
+package "Telemetry Service (Telemetry DB)" {
+  entity "TelemetryData" as telemetry {
+    * id : UUID <<PK>>
+    --
+    * device_id : UUID
+    * metric : VARCHAR(50)
+    * value : DOUBLE
+    unit : VARCHAR(20)
+    * recorded_at : TIMESTAMP
+  }
+}
+
+package "Scenario Service (Scenario DB)" {
+  entity "Scenario" as scenario {
+    * id : UUID <<PK>>
+    --
+    * house_id : UUID
+    * name : VARCHAR(100)
+    * enabled : BOOLEAN
+    trigger_device_id : UUID
+    condition : JSON
+  }
+
+  entity "ScenarioAction" as scenarioAction {
+    * id : UUID <<PK>>
+    --
+    * scenario_id : UUID <<FK>>
+    * target_device_id : UUID
+    * command : VARCHAR(50)
+    params : JSON
+  }
+}
+
+package "Video Surveillance Service (Video metadata)" {
+  entity "VideoRecording" as video {
+    * id : UUID <<PK>>
+    --
+    * device_id : UUID
+    * storage_key : VARCHAR(255)
+    * started_at : TIMESTAMP
+    ended_at : TIMESTAMP
+  }
+}
+
+' Связи внутри сервисов (внешние ключи)
+user ||--o{ house : "владеет"
+user ||--o{ houseAccess : "имеет доступ"
+house ||--o{ houseAccess : "доступен"
+deviceType ||--o{ device : "определяет тип"
+module |o--o{ device : "подключает"
+device ||--o{ command : "получает"
+scenario ||--|{ scenarioAction : "содержит"
+
+' Межсервисные логические ссылки (без внешнего ключа в СУБД)
+house ||..o{ module : "содержит"
+house ||..o{ device : "содержит"
+device ||..o{ telemetry : "генерирует"
+house ||..o{ scenario : "настраивает"
+device |o..o{ scenarioAction : "цель действия"
+device ||..o{ video : "записывает"
+
+@enduml

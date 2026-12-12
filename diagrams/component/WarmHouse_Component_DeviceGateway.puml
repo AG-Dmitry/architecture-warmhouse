@@ -1,0 +1,27 @@
+@startuml
+title Warm House Device Gateway Component Diagram
+
+top to bottom direction
+
+!include <C4/C4_Component>
+
+System_Ext(devices, "Устройства дома и партнёров", "Датчики, реле, камеры")
+Container(broker, "Message Broker", "Pub/Sub", "События и команды")
+
+Container_Boundary(deviceGw, "Device Gateway") {
+  Component(listener, "Protocol Listener", "MQTT/HTTP", "Принимает данные и регистрацию устройств")
+  Component(adapters, "Protocol Adapters", "Adapter", "Приводит протоколы устройств и партнёров к единому формату")
+  Component(publisher, "Event Publisher", "Messaging", "Публикует телеметрию и регистрацию")
+  Component(commandConsumer, "Command Consumer", "Messaging", "Принимает команды устройствам")
+  Component(sender, "Command Sender", "MQTT/HTTP", "Отправляет команды устройствам")
+}
+
+Rel(devices, listener, "Телеметрия, регистрация", "MQTT/HTTP")
+Rel(listener, adapters, "Сырые сообщения")
+Rel(adapters, publisher, "Сообщения единого формата")
+Rel(publisher, broker, "Телеметрия, регистрация", "Pub/Sub")
+Rel(broker, commandConsumer, "Команды устройствам", "Pub/Sub")
+Rel(commandConsumer, adapters, "Команда в едином формате")
+Rel(adapters, sender, "Команда в формате устройства")
+Rel(sender, devices, "Команды", "MQTT/HTTP")
+@enduml

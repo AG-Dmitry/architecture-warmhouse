@@ -1,0 +1,62 @@
+@startuml
+title Warm House Container Diagram (To-Be)
+
+top to bottom direction
+
+!include <C4/C4_Component>
+
+Person(user, "Пользователь", "Владелец дома. Самостоятельно подключает устройства, управляет ими, настраивает сценарии, смотрит телеметрию и видео")
+
+System_Ext(devices, "Устройства дома", "Датчики, реле отопления, освещение, ворота, камеры")
+System_Ext(partner, "Устройства партнёров", "Сторонние устройства по стандартным протоколам")
+
+System_Boundary(warmHouse, "Warm House") {
+  Container(web, "Web Application", "SPA, JavaScript", "Веб-интерфейс пользователя")
+  Container(gateway, "API Gateway", "Go", "Единая точка входа: аутентификация, маршрутизация запросов")
+
+  Container(userSvc, "User Service", "Go", "Пользователи, дома, права доступа")
+  Container(deviceSvc, "Device Management Service", "Go", "Реестр устройств и типов, состояние, команды (отопление, свет, ворота)")
+  Container(telemetrySvc, "Telemetry Service", "Go", "Приём, хранение и выдача телеметрии")
+  Container(scenarioSvc, "Scenario Service", "Go", "Пользовательские сценарии, реакция на события")
+  Container(videoSvc, "Video Surveillance Service", "Go", "Доступ к видеопотокам и записям камер")
+  Container(deviceGw, "Device Gateway", "Go", "Подключение устройств и партнёров, приведение протоколов к единому формату")
+
+  Container(broker, "Message Broker", "Pub/Sub", "События телеметрии и регистрации, команды устройствам")
+
+  ContainerDb(userDb, "User DB", "PostgreSQL", "Пользователи, дома, права")
+  ContainerDb(deviceDb, "Device DB", "PostgreSQL", "Устройства, типы, состояние")
+  ContainerDb(telemetryDb, "Telemetry DB", "PostgreSQL", "Записи телеметрии")
+  ContainerDb(scenarioDb, "Scenario DB", "PostgreSQL", "Сценарии")
+  ContainerDb(videoStore, "Video Storage", "Object storage", "Видеозаписи")
+}
+
+Rel(user, web, "Использует", "HTTPS")
+Rel(web, gateway, "Запросы API", "HTTPS, REST/JSON")
+
+Rel(gateway, userSvc, "Аутентификация, дома", "REST/JSON")
+Rel(gateway, deviceSvc, "Устройства и команды", "REST/JSON")
+Rel(gateway, telemetrySvc, "Чтение телеметрии", "REST/JSON")
+Rel(gateway, scenarioSvc, "Сценарии", "REST/JSON")
+Rel(gateway, videoSvc, "Видео", "REST/JSON")
+
+Rel(deviceSvc, userSvc, "Проверка доступа к дому", "REST/JSON")
+
+Rel(userSvc, userDb, "Читает/пишет", "SQL")
+Rel(deviceSvc, deviceDb, "Читает/пишет", "SQL")
+Rel(telemetrySvc, telemetryDb, "Читает/пишет", "SQL")
+Rel(scenarioSvc, scenarioDb, "Читает/пишет", "SQL")
+Rel(videoSvc, videoStore, "Читает/пишет", "S3 API")
+
+Rel(deviceGw, broker, "Публикует телеметрию и регистрацию устройств", "Pub/Sub")
+Rel(broker, telemetrySvc, "События телеметрии", "Pub/Sub")
+Rel(broker, scenarioSvc, "События телеметрии", "Pub/Sub")
+Rel(broker, deviceSvc, "Регистрация устройств, статусы", "Pub/Sub")
+Rel(scenarioSvc, broker, "Публикует команды сценариев", "Pub/Sub")
+Rel(deviceSvc, broker, "Публикует команды устройствам", "Pub/Sub")
+Rel(broker, deviceGw, "Команды устройствам", "Pub/Sub")
+
+Rel(devices, deviceGw, "Отправляют телеметрию, регистрируются", "MQTT/HTTP")
+Rel(deviceGw, devices, "Передаёт команды", "MQTT/HTTP")
+Rel(partner, deviceGw, "Подключаются по стандартным протоколам", "MQTT/HTTP")
+Rel(videoSvc, devices, "Получает видеопоток камер", "RTSP")
+@enduml
