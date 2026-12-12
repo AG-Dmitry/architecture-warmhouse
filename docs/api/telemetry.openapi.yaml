@@ -1,0 +1,137 @@
+openapi: 3.0.3
+info:
+  title: Warm House Telemetry API
+  description: |
+    API микросервиса "Телеметрия" (Telemetry Service). Данные попадают в сервис асинхронно
+    через Message Broker (см. events.asyncapi.yaml), через REST они только читаются.
+  version: 1.0.0
+servers:
+  - url: https://api.warmhouse.example/api/v1
+    description: API Gateway
+security:
+  - bearerAuth: []
+tags:
+  - name: Telemetry
+    description: Показания устройств
+paths:
+  /devices/{deviceId}/telemetry/latest:
+    get:
+      tags: [Telemetry]
+      summary: Получить последнее показание устройства
+      operationId: getLatestTelemetry
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          description: Идентификатор устройства
+          schema:
+            type: string
+            format: uuid
+        - name: metric
+          in: query
+          required: false
+          description: Метрика (по умолчанию основная метрика устройства, например temperature)
+          schema:
+            type: string
+            example: temperature
+      responses:
+        '200':
+          description: Последнее показание
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelemetryRecord'
+              examples:
+                temperature:
+                  value:
+                    id: 1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d
+                    device_id: 3f1c2a52-7d6b-4a3f-9c7e-1b2d3e4f5a6b
+                    metric: temperature
+                    value: 21.7
+                    unit: celsius
+                    recorded_at: "2026-12-12T09:15:00Z"
+        '400':
+          description: Некорректные параметры запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid:
+                  value:
+                    error: Invalid device id
+        '401':
+          description: Не авторизован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                noToken:
+                  value:
+                    error: Unauthorized
+        '403':
+          description: Нет доступа к дому устройства
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                noAccess:
+                  value:
+                    error: Access to the house is denied
+        '404':
+          description: Показаний для устройства нет или устройство не найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notFound:
+                  value:
+                    error: Telemetry not found
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internal:
+                  value:
+                    error: Internal server error
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    TelemetryRecord:
+      type: object
+      required: [id, device_id, metric, value, recorded_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        device_id:
+          type: string
+          format: uuid
+        metric:
+          type: string
+          description: Название метрики
+        value:
+          type: number
+          format: double
+        unit:
+          type: string
+          nullable: true
+        recorded_at:
+          type: string
+          format: date-time
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string

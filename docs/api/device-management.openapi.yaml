@@ -1,0 +1,324 @@
+openapi: 3.0.3
+info:
+  title: Warm House Device Management API
+  description: |
+    API микросервиса "Управление устройствами" (Device Management Service).
+    Доступ извне идёт через API Gateway, который проверяет JWT и передаёт запрос сервису.
+    Формат ошибок совместим с монолитом: `{"error": "..."}`.
+  version: 1.0.0
+servers:
+  - url: https://api.warmhouse.example/api/v1
+    description: API Gateway
+security:
+  - bearerAuth: []
+tags:
+  - name: Devices
+    description: Информация, состояние и команды устройств
+paths:
+  /devices/{deviceId}:
+    get:
+      tags: [Devices]
+      summary: Получить информацию об устройстве
+      operationId: getDevice
+      parameters:
+        - $ref: '#/components/parameters/DeviceId'
+      responses:
+        '200':
+          description: Устройство найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+              examples:
+                heating:
+                  summary: Модуль отопления
+                  value:
+                    id: 3f1c2a52-7d6b-4a3f-9c7e-1b2d3e4f5a6b
+                    type_id: 9a0b1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d
+                    house_id: 5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a
+                    module_id: 0c1d2e3f-4a5b-4c6d-9e7f-8a9b0c1d2e3f
+                    serial_number: HT-000123
+                    name: Отопление гостиной
+                    location: Living Room
+                    status: "on"
+                    last_seen_at: "2026-12-12T09:15:00Z"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /devices/{deviceId}/state:
+    patch:
+      tags: [Devices]
+      summary: Обновить состояние устройства
+      operationId: updateDeviceState
+      parameters:
+        - $ref: '#/components/parameters/DeviceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceStateUpdate'
+            examples:
+              turnOff:
+                summary: Перевести устройство в состояние "выключено"
+                value:
+                  status: "off"
+      responses:
+        '200':
+          description: Состояние обновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+              examples:
+                updated:
+                  value:
+                    id: 3f1c2a52-7d6b-4a3f-9c7e-1b2d3e4f5a6b
+                    type_id: 9a0b1c2d-3e4f-4a5b-8c6d-7e8f9a0b1c2d
+                    house_id: 5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a
+                    module_id: 0c1d2e3f-4a5b-4c6d-9e7f-8a9b0c1d2e3f
+                    serial_number: HT-000123
+                    name: Отопление гостиной
+                    location: Living Room
+                    status: "off"
+                    last_seen_at: "2026-12-12T09:15:00Z"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Конфликт состояния (например, устройство не в сети)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                offline:
+                  value:
+                    error: Device is offline
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /devices/{deviceId}/commands:
+    post:
+      tags: [Devices]
+      summary: Отправить команду устройству
+      description: |
+        Команда принимается и публикуется в Message Broker (канал `devices.commands.requested`),
+        поэтому ответ возвращается сразу со статусом `pending`.
+      operationId: sendDeviceCommand
+      parameters:
+        - $ref: '#/components/parameters/DeviceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommandRequest'
+            examples:
+              setTemperature:
+                summary: Установить температуру
+                value:
+                  name: set_temperature
+                  params:
+                    value: "22.5"
+              turnOn:
+                summary: Включить отопление
+                value:
+                  name: turn_on
+      responses:
+        '202':
+          description: Команда принята и поставлена в очередь
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandAccepted'
+              examples:
+                accepted:
+                  value:
+                    command_id: 7b8c9d0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e
+                    device_id: 3f1c2a52-7d6b-4a3f-9c7e-1b2d3e4f5a6b
+                    name: set_temperature
+                    status: pending
+                    created_at: "2026-12-12T09:20:00Z"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          description: Команда не поддерживается типом устройства
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                unsupported:
+                  value:
+                    error: Command 'open' is not supported by device type 'heating'
+        '503':
+          description: Message Broker временно недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                brokerDown:
+                  value:
+                    error: Message broker is unavailable
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    DeviceId:
+      name: deviceId
+      in: path
+      required: true
+      description: Идентификатор устройства
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    Device:
+      type: object
+      required: [id, type_id, house_id, serial_number, name, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type_id:
+          type: string
+          format: uuid
+          description: Тип устройства (DeviceType)
+        house_id:
+          type: string
+          format: uuid
+        module_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Модуль управления, к которому подключено устройство
+        serial_number:
+          type: string
+        name:
+          type: string
+        location:
+          type: string
+          nullable: true
+        status:
+          type: string
+          description: Текущее состояние устройства (например, on или off)
+        last_seen_at:
+          type: string
+          format: date-time
+          nullable: true
+    DeviceStateUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          description: Новое состояние устройства
+    CommandRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: Имя команды из DeviceType.supported_commands (turn_on, turn_off, set_temperature)
+        params:
+          type: object
+          additionalProperties:
+            type: string
+          description: Параметры команды
+    CommandAccepted:
+      type: object
+      required: [command_id, device_id, name, status, created_at]
+      properties:
+        command_id:
+          type: string
+          format: uuid
+        device_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        status:
+          type: string
+          enum: [pending, sent, completed, failed]
+        created_at:
+          type: string
+          format: date-time
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+  responses:
+    BadRequest:
+      description: Некорректный запрос
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            invalid:
+              value:
+                error: Invalid request body
+    Unauthorized:
+      description: Не авторизован
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            noToken:
+              value:
+                error: Unauthorized
+    Forbidden:
+      description: Нет доступа к дому устройства
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            noAccess:
+              value:
+                error: Access to the house is denied
+    NotFound:
+      description: Устройство не найдено
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            notFound:
+              value:
+                error: Device not found
+    InternalError:
+      description: Внутренняя ошибка сервера
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            internal:
+              value:
+                error: Internal server error
