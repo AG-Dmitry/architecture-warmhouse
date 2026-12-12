@@ -99,57 +99,24 @@
 
 # Задание 5. Работа с docker и docker-compose
 
-Перейдите в apps.
+Решение находится в `apps/`:
 
-Там находится приложение-монолит для работы с датчиками температуры. В README.md описано как запустить решение.
+- [`apps/temperature-api`](apps/temperature-api): приложение на Node.js 22 и TypeScript, имитирует удалённый датчик и отдаёт случайную температуру. Порт по умолчанию `8081` (переменная окружения `PORT`).
+- [`apps/docker-compose.yml`](apps/docker-compose.yml): сервисы `postgres` (с `./smart_home/init.sql`, healthcheck и томом), `temperature-api` и `app` (smart_home).
 
-Вам нужно:
+Запуск:
 
-1) сделать простое приложение temperature-api на любом удобном для вас языке программирования, которое при запросе /temperature?location= будет отдавать рандомное значение температуры.
-
-Locations - название комнаты, sensorId - идентификатор названия комнаты
-
-```
-	// If no location is provided, use a default based on sensor ID
-	if location == "" {
-		switch sensorID {
-		case "1":
-			location = "Living Room"
-		case "2":
-			location = "Bedroom"
-		case "3":
-			location = "Kitchen"
-		default:
-			location = "Unknown"
-		}
-	}
-
-	// If no sensor ID is provided, generate one based on location
-	if sensorID == "" {
-		switch location {
-		case "Living Room":
-			sensorID = "1"
-		case "Bedroom":
-			sensorID = "2"
-		case "Kitchen":
-			sensorID = "3"
-		default:
-			sensorID = "0"
-		}
-	}
+```bash
+cd apps
+docker compose up --build -d
 ```
 
-2) Приложение следует упаковать в Docker и добавить в docker-compose. Порт по умолчанию должен быть 8081
+Эндпоинты `temperature-api`:
 
-3) Кроме того для smart_home приложения требуется база данных - добавьте в docker-compose файл настройки для запуска postgres с указанием скрипта инициализации ./smart_home/init.sql
+- `GET /temperature?location=<room>`: температура по названию комнаты (`Living Room`, `Bedroom`, `Kitchen`).
+- `GET /temperature/{id}?location=<room>`: температура по идентификатору датчика (`1`, `2`, `3`), `location` необязателен.
+- `GET /health`: проверка работоспособности.
 
-Для проверки можно использовать Postman коллекцию smarthome-api.postman_collection.json и вызвать:
+Примечание об опечатке в описании задания: монолит использует оба варианта вызова. `GET /temperature?location=` вызывается из `GET /api/v1/sensors/temperature/:location`, а `GET /temperature/{id}` из `Get All Sensors` и `Get Sensor by ID`. Поэтому реализованы оба маршрута.
 
-- Create Sensor
-- Get All Sensors
-
-Должно при каждом вызове отображаться разное значение температуры
-
-Ревьюер будет проверять точно так же.
-
-
+Проверка (Postman-коллекция `smarthome-api.postman_collection.json`): вызвать `Create Sensor`, затем `Get All Sensors`; при каждом вызове значение температуры разное.

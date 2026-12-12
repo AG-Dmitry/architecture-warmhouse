@@ -26,13 +26,13 @@ Alternatively, you can run Docker Compose directly:
 docker-compose up -d
 ```
 
-The API will be available at http://localhost:8080
+The API will be available at http://localhost:8080, the temperature-api at http://localhost:8081
 
 ### Option 2: Manual setup
 
 If you prefer to run the application without Docker:
 
-1. Start the PostgreSQL database:
+1. Start the PostgreSQL database (the port is not published to the host by default; add `ports: ["5432:5432"]` to the `postgres` service in `docker-compose.yml` if you run the app outside Docker):
 
 ```bash
 docker-compose up -d postgres
