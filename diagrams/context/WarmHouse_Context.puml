@@ -1,0 +1,18 @@
+@startuml
+title Warm House Context Diagram (As-Is)
+
+top to bottom direction
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+Person(user, "Пользователь", "Владелец дома. Через веб-интерфейс включает/выключает отопление и смотрит текущую температуру")
+
+System(smartHome, "Умный дом (монолит)", "Go + PostgreSQL. Управление отоплением, мониторинг температуры, реестр датчиков")
+
+System_Ext(heating, "Система отопления дома с датчиком температуры", "Дома 1..N (около 100 модулей). Устанавливается специалистом компании")
+
+Rel(user, smartHome, "Включает/выключает отопление, смотрит температуру", "HTTPS, веб-интерфейс")
+Rel(smartHome, heating, "Управляет отоплением, запрашивает температуру (синхронно)", "HTTP, JSON")
+Rel(heating, smartHome, "Регистрируется при включении", "HTTP, JSON")
+
+@enduml
