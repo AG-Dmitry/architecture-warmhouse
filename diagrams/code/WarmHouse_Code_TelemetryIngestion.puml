@@ -29,7 +29,7 @@ class TelemetryRecord {
   +String metric
   +double value
   +String unit
-  +Date timestamp
+  +Date recordedAt
 }
 
 class TelemetryRepository {
