@@ -3,7 +3,7 @@ title Warm House Context Diagram (As-Is)
 
 top to bottom direction
 
-!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+!include <C4/C4_Component>
 
 Person(user, "Пользователь", "Владелец дома. Через веб-интерфейс включает/выключает отопление и смотрит текущую температуру")
 

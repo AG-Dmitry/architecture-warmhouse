@@ -1,0 +1,30 @@
+@startuml
+title Warm House Scenario Service Component Diagram
+
+top to bottom direction
+
+!include <C4/C4_Component>
+
+Container(gateway, "API Gateway", "Go", "Маршрутизация запросов")
+Container(broker, "Message Broker", "Pub/Sub", "События и команды")
+ContainerDb(scenarioDb, "Scenario DB", "PostgreSQL", "Сценарии")
+
+Container_Boundary(scenarioSvc, "Scenario Service") {
+  Component(api, "Scenario API", "REST controller", "Создаёт и настраивает сценарии")
+  Component(manager, "Scenario Manager", "Service", "Хранит сценарии и управляет ими")
+  Component(engine, "Rule Engine", "Service", "Проверяет условия сценариев по событиям")
+  Component(consumer, "Event Consumer", "Messaging", "Принимает события телеметрии")
+  Component(publisher, "Command Publisher", "Messaging", "Публикует команды сценариев")
+  Component(repository, "Scenario Repository", "Data access", "Обеспечивает доступ к данным сценариев")
+}
+
+Rel(gateway, api, "Запросы", "REST/JSON")
+Rel(api, manager, "Управление сценариями")
+Rel(manager, repository, "Читает/пишет")
+Rel(broker, consumer, "События телеметрии", "Pub/Sub")
+Rel(consumer, engine, "Передаёт события")
+Rel(engine, repository, "Читает сценарии")
+Rel(engine, publisher, "Условие выполнено")
+Rel(publisher, broker, "Команды", "Pub/Sub")
+Rel(repository, scenarioDb, "Читает/пишет", "SQL")
+@enduml

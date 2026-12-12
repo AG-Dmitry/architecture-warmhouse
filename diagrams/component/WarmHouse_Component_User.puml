@@ -1,0 +1,29 @@
+@startuml
+title Warm House User Service Component Diagram
+
+top to bottom direction
+
+!include <C4/C4_Component>
+
+Container(gateway, "API Gateway", "Go", "Маршрутизация запросов")
+Container(deviceSvc, "Device Management Service", "Go", "Устройства")
+ContainerDb(userDb, "User DB", "PostgreSQL", "Пользователи, дома, права")
+
+Container_Boundary(userSvc, "User Service") {
+  Component(authController, "Auth Controller", "REST controller", "Выполняет аутентификацию и авторизацию")
+  Component(userController, "User Controller", "REST controller", "Управляет профилями пользователей")
+  Component(houseController, "House Controller", "REST controller", "Управляет домами и доступом к ним")
+  Component(service, "Service Layer", "Service", "Реализует бизнес-логику")
+  Component(repository, "Repository Layer", "Data access", "Обеспечивает доступ к данным")
+}
+
+Rel(gateway, authController, "Вход, токены", "REST/JSON")
+Rel(gateway, userController, "Профили", "REST/JSON")
+Rel(gateway, houseController, "Дома", "REST/JSON")
+Rel(deviceSvc, houseController, "Проверка доступа к дому", "REST/JSON")
+Rel(authController, service, "Вызывает бизнес-логику")
+Rel(userController, service, "Вызывает бизнес-логику")
+Rel(houseController, service, "Вызывает бизнес-логику")
+Rel(service, repository, "Читает/пишет")
+Rel(repository, userDb, "Читает/пишет", "SQL")
+@enduml

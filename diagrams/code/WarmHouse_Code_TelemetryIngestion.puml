@@ -1,0 +1,45 @@
+@startuml
+title Warm House Telemetry Ingestion Code Diagram
+
+top to bottom direction
+
+!include <C4/C4_Component>
+
+class TelemetryConsumer {
+  +void onMessage(TelemetryEvent event)
+}
+
+class TelemetryEvent {
+  +UUID deviceId
+  +String metric
+  +double value
+  +String unit
+  +Date timestamp
+}
+
+class TelemetryService {
+  +void ingest(TelemetryEvent event)
+  +TelemetryRecord getLatest(UUID deviceId)
+  +List<TelemetryRecord> getHistory(UUID deviceId, Date from, Date to)
+}
+
+class TelemetryRecord {
+  +UUID id
+  +UUID deviceId
+  +String metric
+  +double value
+  +String unit
+  +Date timestamp
+}
+
+class TelemetryRepository {
+  +void save(TelemetryRecord record)
+  +TelemetryRecord findLatest(UUID deviceId)
+  +List<TelemetryRecord> findByPeriod(UUID deviceId, Date from, Date to)
+}
+
+TelemetryConsumer ..> TelemetryEvent : receives
+TelemetryConsumer --> TelemetryService : calls
+TelemetryService --> TelemetryRepository : uses
+TelemetryRepository "1" -- "0..*" TelemetryRecord : stores
+@enduml

@@ -61,15 +61,20 @@
 
 **Диаграмма контейнеров (Containers)**
 
-Добавьте диаграмму.
+[Warm House Container Diagram (To-Be)](diagrams/container/WarmHouse_Container.puml)
 
 **Диаграмма компонентов (Components)**
 
-Добавьте диаграмму для каждого из выделенных микросервисов.
+- [Device Management Service](diagrams/component/WarmHouse_Component_DeviceManagement.puml)
+- [Telemetry Service](diagrams/component/WarmHouse_Component_Telemetry.puml)
+- [Device Gateway](diagrams/component/WarmHouse_Component_DeviceGateway.puml)
+- [Scenario Service](diagrams/component/WarmHouse_Component_Scenario.puml)
+- [User Service](diagrams/component/WarmHouse_Component_User.puml)
 
 **Диаграмма кода (Code)**
 
-Добавьте одну диаграмму или несколько.
+- [Отправка команды устройству](diagrams/code/WarmHouse_Code_DeviceCommand.puml)
+- [Приём телеметрии](diagrams/code/WarmHouse_Code_TelemetryIngestion.puml)
 
 # Задание 3. Разработка ER-диаграммы
 
